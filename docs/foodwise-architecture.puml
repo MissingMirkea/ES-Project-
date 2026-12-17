@@ -1,0 +1,161 @@
+@startuml FoodWiseArchitecture
+
+title FoodWise - Diagrama claselor si componentelor
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+
+package "Controllers" {
+    class HomeController {
+        +home()
+        +basket()
+        +reserve()
+    }
+
+    class ConcurrencyDemoController {
+        +roundTrip(message)
+    }
+
+    class ProductController {
+        +getProducts()
+        +createProduct()
+        +updateProduct()
+        +deleteProduct()
+    }
+
+    class OfferController {
+        +hunt()
+    }
+
+    class ReservationController {
+        +all()
+    }
+}
+
+package "Services" {
+    interface BasketStrategy {
+        +calculate(goal, budget)
+    }
+
+    class WeeklyBasketStrategy {
+        +calculate(goal, budget)
+    }
+
+    interface PriceComparisonService {
+        +findBestOffer(product)
+    }
+
+    class OfferService {
+        +hunt(query, stores)
+    }
+
+    class FoodRescueService {
+        +available()
+        +reserve()
+        +reservations()
+    }
+
+    class DatabaseDemoService {
+        +summary()
+    }
+
+    class ThreadAndSocketDemoService {
+        +threadedSocketRoundTrip(message)
+    }
+
+    class FileDataService {
+        +writePreferences()
+        +readPreferences()
+    }
+}
+
+package "Domain" {
+    class Product {
+        -id
+        -name
+        -category
+        -caloriesPer100g
+        -proteinPer100g
+    }
+
+    class Store {
+        -id
+        -name
+        -city
+    }
+
+    class PriceOffer {
+        -id
+        -price
+        -discountPercent
+    }
+
+    class FoodRescueOffer {
+        -id
+        -title
+        -discountedPrice
+        -originalPrice
+        -portions
+        -status
+    }
+
+    class Reservation {
+        -id
+        -customerName
+        -email
+        -portions
+        -createdAt
+    }
+
+    enum Goal {
+        CUT
+        BULK
+    }
+
+    class BasketSummary
+    class BasketLine
+}
+
+package "Persistence" {
+    interface ProductRepository
+    interface StoreRepository
+    interface PriceOfferRepository
+    interface FoodRescueOfferRepository
+    interface ReservationRepository
+}
+
+HomeController --> WeeklyBasketStrategy
+HomeController --> FoodRescueService
+HomeController --> OfferService
+HomeController --> FileDataService
+
+ConcurrencyDemoController --> ThreadAndSocketDemoService
+ProductController --> ProductRepository
+OfferController --> OfferService
+ReservationController --> FoodRescueService
+
+WeeklyBasketStrategy ..|> BasketStrategy
+WeeklyBasketStrategy --> PriceComparisonService
+WeeklyBasketStrategy --> BasketSummary
+BasketSummary o-- BasketLine
+BasketLine --> Product
+BasketLine --> PriceOffer
+
+PriceOffer --> Product
+PriceOffer --> Store
+FoodRescueOffer --> Product
+FoodRescueOffer --> Store
+Reservation --> FoodRescueOffer
+
+ProductRepository --> Product
+StoreRepository --> Store
+PriceOfferRepository --> PriceOffer
+FoodRescueOfferRepository --> FoodRescueOffer
+ReservationRepository --> Reservation
+
+ThreadAndSocketDemoService ..> "ExecutorService"
+ThreadAndSocketDemoService ..> "ServerSocket"
+ThreadAndSocketDemoService ..> "Socket"
+
+@enduml

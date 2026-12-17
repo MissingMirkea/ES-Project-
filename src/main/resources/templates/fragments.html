@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${_csrf.token}">
+  <title th:text="${title}">FoodWise</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/rescue.css">
+  <script src="/rescue.js" defer></script>
+</head>
+<body>
+<header th:fragment="header(active)" class="fw-header">
+  <div class="fw-header-inner">
+    <a class="fw-logo" href="/" aria-label="FoodWise, pagina principală"><span class="logo-leaf" aria-hidden="true">❧</span>foodwise<span class="logo-dot">.</span></a>
+    <nav class="fw-nav" aria-label="Navigare principală">
+      <a href="/" th:classappend="${active == 'discover'} ? 'active'">Descoperă</a>
+      <a href="/compare" th:classappend="${active == 'compare'} ? 'active'">Compară prețuri</a>
+      <a href="/planner" th:classappend="${active == 'planner'} ? 'active'">Coș săptămânal</a>
+    </nav>
+    <div class="fw-account">
+      <a class="orders-link" href="/reservations" th:classappend="${active == 'reservations'} ? 'active'"><span aria-hidden="true">▤</span> Rezervările mele</a>
+      <a th:if="${account == null}" class="fw-button small" href="/login">Intră în cont</a>
+      <a th:if="${canManage}" class="staff-link" href="/manage">Administrare</a>
+      <form th:if="${account != null}" th:action="@{/logout}" method="post"><button class="logout-button" type="submit" title="Ieșire din cont">Ieșire</button></form>
+    </div>
+  </div>
+</header>
+<footer th:fragment="footer" class="fw-footer">
+  <div><a class="fw-logo" href="/">foodwise<span class="logo-dot">.</span></a><p>Mâncare bună. Mai puțină risipă.</p></div>
+  <p>Proiect demonstrativ · Oferte și magazine de exemplu.<br>Fotografii ilustrative · Plata se face la ridicare.</p>
+  <a href="/#how-it-works">Cum funcționează ↗</a>
+</footer>
+</body></html>

@@ -1,0 +1,5 @@
+/target/
+/data/*.db
+/data/preferences.json
+/.edge-pdf-profile*/
+*.log

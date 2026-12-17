@@ -1,35 +1,72 @@
-# FoodWise — script de prezentare (5 minute)
+# FoodWise — prezentare în 5–7 minute
 
-## 1. Problema și direcția
+## Pregătire
 
-„Pentru persoane care vor să cumpere alimente mai ieftin și să reducă risipa, FoodWise compară ofertele magazinelor, generează un coș săptămânal pentru `CUT` sau `BULK` și permite rezervarea pachetelor care urmează să fie retrase.”
+Din rădăcina proiectului: `mvn test`, apoi `java -jar target/foodwise-1.0.0.jar` sau `mvn spring-boot:run`.
+Deschide http://localhost:18080. Nu porni două instanțe pe aceleași porturi.
+Conturile admin@foodwise.ro, manager@foodwise.ro și client@foodwise.ro au parola FoodWise2026!.
 
-## 2. Demo UI
+## 1. Scop și continuitate (30 secunde)
 
-Pornesc aplicația cu Maven și deschid homepage-ul. Arăt trei fluxuri: sales hunting, food rescue și coșul săptămânal.
+„FoodWise continuă proiectul de mid-term: compară prețurile, construiește coșuri săptămânale și reduce risipa prin rezervări. Am păstrat modelul și interfețele, adăugând persistență, securitate, REST și comunicare prin sockets.”
 
-La coș aleg obiectivul și bugetul. `HomeController` apelează `WeeklyBasketStrategy`, găsește cea mai ieftină ofertă pentru fiecare `Product`, construiește `BasketLine` și afișează totalul, macro-urile, cantitățile, magazinul și subtotalul.
+„Pentru opțiunile 10–12 aleg REST. Nu cumulez puncte pentru Thymeleaf.”
 
-## 3. Clase și interfețe
+## 2. Fluxul clientului (1 minut)
 
-`Product`, `Store`, `PriceOffer`, `FoodRescueOffer` și `Reservation` sunt clasele de domeniu. `BasketStrategy` permite strategii diferite pentru `CUT` și `BULK`, iar `PriceComparisonService` definește alegerea celei mai ieftine oferte. Diagrama este în `docs/class-diagram.md`.
+Pe homepage filtrează pachetele surpriză, deschide unul și arată categoria, prețul redus și ora de ridicare. În tabul „Compară prețuri” caută „pui”, iar în „Coș săptămânal” calculează un coș CUT de 75 lei.
+„BasketService selectează cea mai ieftină ofertă valabilă pentru fiecare produs. WeeklyBasketStrategy stabilește cantitatea CUT/BULK. Cantitățile sunt scalate pentru buget; totalul corespunde liniilor afișate. Macro-urile sunt săptămânale.”
 
-## 4. Fișier
+Intră ca client. Rezervă un pachet și arată codul din „Rezervările mele”. Anulează-l pentru a arăta că stocul revine. Nu există plăți online; demo-ul folosește plata la ridicare.
+„Rezervarea este salvată în H2, iar stocul scade. Clientul vede numai rezervările contului său.”
 
-La calcularea coșului, `FileDataService.writePreferences()` scrie obiectivul și bugetul în `data/preferences.json`. La homepage, `readPreferences()` citește fișierul înapoi și gestionează `FileNotFoundException`, `IOException` și `NumberFormatException`.
+## 3. REST CRUD și roluri (1–2 minute)
 
-## 5. Baza de date și JDBC
+Ieși și intră ca admin. Deschide Administrare.
+Creează un produs numit „Produs prezentare”, editează-i numele, grăsimile și carbohidrații, apoi șterge-l.
+Opțional deschide Network în browser pentru metodele POST, GET, PUT și DELETE.
 
-H2 persistă entitățile prin JPA/Hibernate. Pentru a demonstra JDBC explicit, `/api/database/demo` folosește `JdbcTemplate` și execută `COUNT(*)` plus un query pentru numele produselor. Inserarea și actualizarea se văd prin `/api/products`.
+„ProductController expune CRUD. Autentificarea este verificată de Spring Security folosind utilizatori din H2 și parole BCrypt. ADMIN gestionează produsele. SHOP_MANAGER publică oferte. CLIENT nu poate modifica produsele. Rolul nu poate fi ales printr-un parametru din URL.”
 
-## 6. Validare, excepții și roluri
+În Administrare poți publica și un pachet surpriză. Pentru demo alege un interval care include ora curentă, rezervă-l ca client, apoi confirmă codul ca manager în „Rezervări și ridicări”.
 
-Inputul este validat cu Bean Validation și verificări în servicii. `InvalidBasketException` și `OfferNotFoundException` sunt excepții custom. `ADMIN` poate administra produse, `SHOP_MANAGER` poate publica oferte, iar `CLIENT` poate citi oferte și rezerva pachete.
+Rulează `powershell -ExecutionPolicy Bypass -File tools/demo-api.ps1` pentru statusuri HTTP și refuzul cu 403 al clientului.
 
-## 7. Alegerea finală
+## 4. Bază de date și JDBC (45 secunde)
 
-Pentru secțiunea 10–13 aleg REST: `ProductController` oferă CRUD complet, iar interfața web Thymeleaf rămâne demo-ul vizual. Nu revendic simultan JavaFX, REST și Thymeleaf, deoarece regulamentul marchează o singură alegere.
+Apasă „Citește baza de date prin JDBC”.
+Arată DatabaseDemoService.snapshot în IDE.
 
-## 8. Threads și sockets
+„H2 este inclus în proiect. Hibernate creează tabelele și relațiile, iar fișierul păstrează datele între porniri. Pentru cerința JDBC folosesc explicit JdbcTemplate, care execută SELECT COUNT și SELECT name și afișează rezultatele aici.”
 
-Pentru punctele opționale, `/api/demo/threads-sockets` pornește o sarcină pe `ExecutorService`, deschide un `ServerSocket` local, conectează un client `Socket`, trimite mesajul și returnează răspunsul serverului. Astfel pot arăta concret atât thread-ul, cât și comunicarea client-server.
+„Rezervarea rulează într-o tranzacție. Lock-ul pesimist pe ofertă previne vânzarea aceleiași ultime porții către doi clienți.”
+
+## 5. Threads și sockets (45 secunde)
+
+Într-un al doilea terminal: `java tools/SocketClient.java`.
+Apoi: `java tools/SocketClient.java 19090 PING`.
+
+„Acesta este un proces Java client separat. Se conectează prin Socket la ServerSocket-ul aplicației. Comanda PRODUCTS primește catalogul real din baza de date. Serverul folosește câte un virtual thread Java 21 pentru fiecare client, deci poate servi mai mulți clienți.”
+
+Arată CatalogSocketServer.start și serve, apoi tools/SocketClient.java.
+Butonul „Catalog prin TCP și threads” arată același flux din UI.
+
+## 6. Validare și teste (1 minut)
+
+„Validarea respinge nume goale, macronutrienți invalizi, bugete negative/NaN, emailuri incorecte, pachete expirate și stoc insuficient înainte de utilizare. Referințele bazei de date împiedică ștergerea unui produs folosit.”
+
+Arată rezultatul `mvn test` și clasele:
+- ConstructorCoverageTest: câte un test numit pentru fiecare constructor, inclusiv constructorii JPA fără argumente.
+- DomainConstructorTest: verifică inițializarea datelor.
+- ApiIntegrationTest: CRUD, autentificare, roluri, validare, JDBC, buget și rezervări concurente.
+- OfferServiceTest și WeeklyBasketStrategyTest: comportamente unitare.
+
+„Testele folosesc o bază H2 separată în memorie, astfel încât nu șterg datele prezentării.”
+
+## Răspunsuri scurte
+
+- De ce H2? Este o bază relațională persistentă inclusă în aplicație, cu SQL și JDBC, fără un server de instalat separat.
+- De ce interfețe? BasketStrategy permite alte strategii; PriceComparisonService definește contractul de comparare.
+- De ce CSRF? Browserul trimite cookie-uri automat; tokenul protejează operațiile de modificare. UI-ul îl trimite automat, iar scriptul API îl obține din /api/session.
+- Sunt prețurile reale? Nu, sunt date de demonstrație. Nu există integrare cu retailerii.
+- Ce rămâne din mid-term? Modelul, relațiile, colecțiile, interfețele, excepțiile și preferințele JSON.

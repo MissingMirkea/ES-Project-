@@ -1,67 +1,142 @@
 # FoodWise
 
-FoodWise este o aplicație Java pentru persoane care vor să cumpere alimente mai ieftin, să-și planifice coșul săptămânal și să salveze produse care altfel ar fi risipite.
+Aplicație Java 21 / Spring Boot pentru salvarea pachetelor surpriză, inspirată de fluxul de food rescue: descoperă, rezervă, ridică. Păstrează comparația de prețuri și coșul săptămânal CUT/BULK. Prețurile, magazinele și conturile sunt demonstrative.
 
-## Rulare
+## Pornire
 
-Necesită Java 21 și Maven:
+Din directorul proiectului, cu Java 21 și Maven instalate:
 
 ```powershell
 mvn test
 mvn spring-boot:run
 ```
 
-Deschide `http://localhost:8080`. Dacă portul este ocupat:
+Deschide **http://localhost:18080**. Portul implicit este 18080 deoarece 8080 este ocupat pe acest calculator.
+
+Pentru prezentare poți rula și JAR-ul, fără Maven sau internet:
 
 ```powershell
-mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=18080"
+mvn package
+java -jar target/foodwise-1.0.0.jar
 ```
 
-## Demo rapid pentru prezentare
+Oprește cu Ctrl+C. Rulează din directorul proiectului pentru a folosi aceeași bază de date.
+Dacă porturile sunt ocupate:
 
-1. Deschide pagina principală și arată comparația de prețuri.
-2. Mergi la **Construiește coșul tău**, alege `CUT` sau `BULK` și un buget.
-3. Apasă **Calculează coșul**: aplicația afișează suma, macro-urile, produsele, cantitățile și magazinul cu oferta cea mai ieftină.
-4. Arată `GET /api/database/demo` pentru citirea directă prin JDBC din H2.
-5. Arată `GET /api/access/ADMIN`, `GET /api/access/CLIENT` și `GET /api/access/SHOP_MANAGER` pentru roluri.
-7. Arată `GET /api/demo/threads-sockets?message=Salut` pentru threads și sockets.
-8. Arată diagrama din [docs/class-diagram.md](docs/class-diagram.md) și discursul din [docs/presentation-script.md](docs/presentation-script.md).
+```powershell
+java -jar target/foodwise-1.0.0.jar --server.port=18081 --foodwise.socket.port=19091
+```
 
-## Cerințele proiectului UVT
+## Conturi pentru demonstrație
 
-### Mid-term
+Autentificare prin linkul din pagină sau la **/login**. Parola tuturor conturilor demo: **FoodWise2026!**
 
-- **Clase și relații:** clasele de domeniu sunt în `ro.foodwise.model`: `Product`, `Store`, `PriceOffer`, `FoodRescueOffer`, `Reservation`, `AppUser` și `Goal`.
-- **Interfețe:** `BasketStrategy` și `PriceComparisonService` în `ro.foodwise.service`.
-- **Colecții:** `List` pentru produse/oferte, `Set` pentru filtrele magazinelor și `Map` pentru preferințele salvate.
-- **Fișiere:** `FileDataService` scrie și citește `data/preferences.json`; homepage-ul citește preferințele salvate la pornirea paginii.
-- **Configurație:** `application.properties` configurează H2, portul și Thymeleaf; `--server.port` poate porni aplicația pe alt port.
-- **Excepții standard:** `IOException`, `FileNotFoundException`, `NumberFormatException` și `IllegalArgumentException` sunt tratate în fluxurile de fișiere/input.
-- **Excepții custom:** `InvalidBasketException` și `OfferNotFoundException`.
-- **Validare:** `@Valid`, `@NotBlank`, `@Email`, `@Positive`, validare manuală a bugetului, porțiilor și prețurilor.
+| Email | Rol | Acces |
+|---|---|---|
+| admin@foodwise.ro | ADMIN | CRUD produse, publicare oferte, toate rezervările, JDBC |
+| manager@foodwise.ro | SHOP_MANAGER | Publicare oferte, toate rezervările; fără modificarea produselor |
+| client@foodwise.ro | CLIENT | Rezervare pachete și vizualizarea propriilor rezervări |
 
-### Final
+Vizitatorii pot căuta oferte și calcula coșuri. Rolul este citit din contul autentificat în H2; parametrul `?role=ADMIN` nu acordă acces. Parolele sunt stocate cu BCrypt. Formularul de logout permite schimbarea contului.
 
-- **Teste:** `DomainConstructorTest` testează constructorii principali ai domeniului; `WeeklyBasketStrategyTest` conține teste de comportament pentru `CUT` și `BULK`.
-- **Threads și sockets:** `ThreadAndSocketDemoService` folosește `ExecutorService`, `ServerSocket` și `Socket`; demo la `/api/demo/threads-sockets`.
-- **Bază de date:** H2 persistentă, mapată prin JPA/Hibernate; schema este creată automat.
-- **JDBC:** `DatabaseDemoService` folosește `JdbcTemplate` pentru `COUNT` și citirea produselor; demonstrație la `/api/database/demo`.
-- **Insert/update:** `ProductController` și `OfferController` creează/modifică date; `RescueController` inserează rezervări.
-- **Roluri:** `AppUser.Role` definește `ADMIN`, `CLIENT`, `SHOP_MANAGER`; `RoleAccessService` aplică acces diferit pentru produse și oferte.
-- **REST CRUD ales pentru punctaj:** `ProductController` are GET, POST, PUT și DELETE la `/api/products`. Conform regulii UVT, proiectul revendică varianta REST, nu JavaFX și Thymeleaf simultan.
+Conturile și reîmprospătarea ofertelor de exemplu sunt activate de `foodwise.demo.enabled=true`. Acestea sunt conturi publice pentru prezentarea locală, nu credențiale de producție. Pentru o instalare fără seed: `--foodwise.demo.enabled=false` (nu șterge date deja create).
 
-## Endpoint-uri pentru demonstrație
+## Demo în 5–7 minute
 
-| Endpoint | Ce demonstrează |
-|---|---|
-| `GET /api/products` | citire REST |
-| `POST /api/products?role=ADMIN` | creare + validare + rol |
-| `PUT /api/products/{id}?role=ADMIN` | update |
-| `DELETE /api/products/{id}?role=ADMIN` | delete |
-| `GET /api/offers/hunt?query=pui&store=Lidl` | căutare/comparare oferte |
-| `GET /api/database/demo` | JDBC + baza de date |
-| `GET /api/access/ADMIN` | rol și permisiuni |
-| `GET /api/rescue/offers` | citire food rescue |
-| `POST /api/rescue/offers/{id}/reserve` | validare + tranzacție + insert |
+1. Pe homepage filtrează pachetele după categorie, oraș și preț. Deschide un pachet și verifică intervalul de ridicare. Comparația de prețuri este la /compare, iar coșul CUT/BULK la /planner.
+2. Intră ca client, rezervă un pachet și arată codul în „Rezervările mele” (/reservations). Anularea restabilește stocul o singură dată. Plata este la ridicare; nu se procesează plăți online.
+3. Ieși și intră ca admin. Deschide **Administrare** (`/manage`).
+4. Creează un produs temporar, editează inclusiv grăsimile/carbohidrații, apoi șterge-l. Interfața apelează POST, GET, PUT și DELETE din REST.
+5. Publică un pachet surpriză din Administrare. Alege un interval care include ora curentă pentru a demonstra ridicarea: clientul rezervă, iar managerul confirmă codul din /reservations. Produsele referite de oferte/rezervări nu se șterg: API-ul răspunde 409.
+6. Apasă **Citește baza de date prin JDBC** și **Catalog prin TCP și threads**.
+7. Rulează într-un terminal separat `java tools/SocketClient.java`.
+8. Arată testele și matricea de cerințe din [docs/final-checklist.md](docs/final-checklist.md).
 
-Prețurile actuale din seed sunt demonstrative. Integrarea cu cataloagele retailerilor este o etapă separată și trebuie făcută doar prin surse și condiții de utilizare permise.
+[Scriptul de prezentare](docs/presentation-script.md) explică și codul de indicat profesorului.
+
+## Alegerea pentru punctaj
+
+**REST, punctul 11**, cu maximum 3 puncte. JavaFX și Thymeleaf nu sunt revendicate suplimentar. Pagina Thymeleaf și ecranul JavaScript de administrare sunt interfețele vizuale ale aceleiași aplicații.
+
+## REST API
+
+| Metodă și cale | Acces | Rezultat |
+|---|---|---|
+| GET /api/products | Public | Lista produselor |
+| GET /api/products/{id} | Public | Produs sau 404 |
+| POST /api/products | ADMIN | JSON Product, 201 |
+| PUT /api/products/{id} | ADMIN | Actualizează toate câmpurile, 200 |
+| DELETE /api/products/{id} | ADMIN | 204, 404 dacă lipsește, 409 dacă este referit |
+| GET /api/stores | Public | ID-urile magazinelor pentru publicarea ofertelor |
+| GET /api/offers | Public | Oferte neexpirate |
+| GET /api/offers/hunt?query=pui&store=Lidl | Public | Căutare și sortare crescătoare după preț |
+| GET /api/offers/cheapest/{productId} | Public | Oferta curentă minimă sau 404 |
+| POST /api/offers?productId=1&storeId=1&price=12.50 | ADMIN / SHOP_MANAGER | Ofertă valabilă 7 zile, 201 |
+| GET /api/basket?goal=CUT&budget=75 | Public | Coș cu produse, magazine, cantități, total și macronutrienți |
+| GET /api/rescue/offers | Public | Filtre query, category (BAKERY/GROCERIES/MEALS), city, maxPrice; sort pickup/price/savings |
+| GET /api/rescue/offers/{id} | Public | Detaliile pachetului, categoria și instrucțiunile |
+| POST /api/rescue/offers | ADMIN / SHOP_MANAGER | Publică un pachet surpriză validat, 201 |
+| POST /api/reservations/{id}/cancel | Proprietar / personal | Anulează o rezervare activă și restabilește stocul |
+| POST /api/reservations/{id}/collect?code=... | ADMIN / SHOP_MANAGER | Confirmă ridicarea numai cu cod corect și în intervalul de ridicare |
+| POST /api/rescue/offers/{id}/reserve | Autentificat | Parametri name, email, portions; 201 |
+| GET /api/reservations | Autentificat | Propriile rezervări pentru client; toate pentru personal |
+| GET /api/session | Autentificat | Cont, rol și token CSRF |
+| GET /api/database/demo | ADMIN | SELECT prin JdbcTemplate, număr și nume produse |
+| GET /api/demo/catalog-socket | Autentificat | Catalog citit prin conexiune TCP reală |
+| GET /api/demo/threads-sockets?message=Salut | Autentificat | Mesaj echo TCP pe un thread separat |
+| GET /api/access/{role} | Autentificat | Matricea informativă a permisiunilor; nu schimbă rolul |
+
+POST/PUT/DELETE necesită autentificare și CSRF. Obține `csrfToken` și `csrfHeader` de la `GET /api/session`, păstrează cookie-ul de sesiune și trimite tokenul în header. UI-ul face acest lucru automat. API-ul acceptă și HTTP Basic.
+
+Demonstrație API executabilă (creează, citește, modifică, șterge un produs temporar și verifică refuzul pentru client):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/demo-api.ps1
+```
+
+Exemplu de corp pentru POST/PUT:
+
+```json
+{
+  "name": "Produs prezentare",
+  "category": "Lactate",
+  "proteinPer100g": 10,
+  "fatPer100g": 3,
+  "carbsPer100g": 4,
+  "caloriesPer100g": 90,
+  "recommendedCutGrams": 1000,
+  "recommendedBulkGrams": 1500
+}
+```
+
+## Persistență, threads și sockets
+
+H2 este inclus în dependențe: nu trebuie instalat un server separat. Hibernate creează/actualizează tabelele `product`, `store`, `price_offer`, `food_rescue_offer`, `reservation`, `app_user` și relațiile. Datele persistă în `data/foodwise.mv.db`.
+
+`DatabaseDemoService` execută SQL prin `JdbcTemplate` peste JDBC. Rezervarea actualizează stocul și inserează rândul în aceeași tranzacție. Un lock pesimist împiedică două cereri să cumpere ultima porție simultan.
+
+`CatalogSocketServer` ascultă pe loopback, implicit portul **19090**. Fiecare client este servit de un virtual thread Java 21. Clientul separat folosește `Socket`; protocolul folosește `DataOutputStream.writeUTF` și `DataInputStream.readUTF`, cu comenzile PRODUCTS/PING. Catalogul conține numai date publice.
+
+```powershell
+java tools/SocketClient.java
+java tools/SocketClient.java 19090 PING
+```
+
+Aplicația păstrează funcțiile de mid-term: clase/relatii, interfețele BasketStrategy și PriceComparisonService, List/Set/Map, excepții custom și citire/scriere JSON în `data/preferences.json`. Preferințele sunt comune acestei instalări locale.
+
+## Verificare
+
+`mvn test` folosește o bază H2 în memorie și un port TCP liber; nu resetează baza demo. Testele acoperă fiecare constructor al claselor aplicației, CRUD, autentificare reală, acces pe roluri, validare, expirare, coș în buget, rezervarea ultimei porții, două rezervări concurente și mai mulți clienți TCP.
+
+Datele demo sunt reîmprospătate la pornire dacă au expirat. Rezervările existente sunt păstrate. Prețurile nu provin dintr-un feed live, iar planificatorul scalează cantitățile configurate și nu este un optimizator nutrițional.
+
+## Experiența de food rescue
+
+- Homepage-ul prezintă pachete surpriză, fotografii ilustrative locale, reduceri calculate și stoc real din H2.
+- /bags/{id}: detalii, preț, conținut orientativ, instrucțiuni și interval de ridicare.
+- /checkout/{id}: păstrează pachetul selectat în timpul autentificării.
+- /reservations: cod de ridicare, stare RESERVED/COLLECTED/CANCELLED și expirare calculată. Numără numai pachetele ridicate ca salvate.
+- Managerul publică pachete și confirmă ridicarea cu codul clientului. Clientul nu poate confirma singur ridicarea.
+- Anularea este permisă până la sfârșitul intervalului. Lock-urile pe rezervare și ofertă previn restabilirea dublă a stocului.
+- Nu există plăți online, livrare, hartă/geolocație sau parteneriate reale cu magazinele. Plata la ridicare este regula demo-ului.
+- Fotografiile sunt incluse local; interfața funcționează fără internet după build. Surse în docs/image-credits.md.

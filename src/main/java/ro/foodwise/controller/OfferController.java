@@ -15,5 +15,6 @@ public class OfferController {
         return service.hunt(query, store);
     }
     @GetMapping("/cheapest/{productId}") public PriceOffer cheapest(@PathVariable Long productId){return service.cheapestFor(productId);}
-    @PostMapping public PriceOffer create(@RequestParam Long productId,@RequestParam Long storeId,@RequestParam double price,@RequestParam(defaultValue="SHOP_MANAGER") AppUser.Role role){access.require(access.canManageOffers(role),"Doar ADMIN sau SHOP_MANAGER poate publica oferte.");return service.save(productId,storeId,price);}
+    @PostMapping @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public PriceOffer create(@RequestParam Long productId,@RequestParam Long storeId,@RequestParam double price){access.require(access.canManageOffers(access.currentRole()),"Doar ADMIN sau SHOP_MANAGER poate publica oferte.");return service.save(productId,storeId,price);}
 }

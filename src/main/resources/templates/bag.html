@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('FoodWise · Pachet surpriză')}"></head>
+<body class="fw-app">
+<header th:replace="~{fragments :: header('discover')}"></header>
+<main class="fw-main detail-page">
+  <a class="back-link" href="/#discover">← Toate pachetele</a>
+  <div class="bag-detail-grid">
+    <section class="bag-story">
+      <div class="detail-photo"><img th:src="${bag.category.image}" th:alt="${bag.category.label + ' — imagine ilustrativă'}"><span class="saving-badge" th:text="${'Economisești ' + bag.discountPercent + '%'}"></span><small>Imagine ilustrativă</small></div>
+      <div class="detail-store"><span class="store-monogram" th:text="${#strings.substring(bag.store.name,0,1)}"></span><div><p class="fw-eyebrow" th:text="${bag.category.label}"></p><h1 th:text="${bag.title}"></h1><p th:text="${bag.store.name + ' · ' + bag.store.city}"></p></div></div>
+      <div class="story-section"><h2>Ce te așteaptă în pachet?</h2><p th:text="${bag.description}"></p><div class="surprise-note"><span>✦</span><p>Conținutul exact este o surpriză și variază în funcție de surplusul zilei. Fotografiile nu reprezintă conținutul garantat al pachetului.</p></div></div>
+      <div class="story-section"><h2>Ridică de la magazin</h2><p><strong th:text="${bag.store.name + ', ' + bag.store.city}"></strong></p><p th:text="${bag.pickupInstructions}"></p><p class="small-muted">Acesta este un magazin demonstrativ. Nu este necesară o deplasare reală.</p></div>
+      <div class="story-section"><h2>Alergeni și preferințe</h2><p>Pachetele pot conține alergeni. Verifică informațiile cu personalul magazinului înainte de consum; nu garantăm un anumit conținut sau o dietă specială.</p></div>
+    </section>
+    <aside class="booking-panel">
+      <p class="fw-eyebrow">PACHET SURPRIZĂ</p>
+      <div class="booking-price"><strong th:text="${#numbers.formatDecimal(bag.discountedPrice,1,2) + ' lei'}"></strong><del th:text="${#numbers.formatDecimal(bag.originalPrice,1,2) + ' lei'}"></del></div><p class="small-muted">per pachet · plată la ridicare</p>
+      <div class="booking-window"><span aria-hidden="true">◷</span><div><strong>Interval de ridicare</strong><p th:text="${#temporals.format(bag.pickupStart,'dd.MM.yyyy') + ' · ' + #temporals.format(bag.pickupStart,'HH:mm') + '–' + #temporals.format(bag.pickupEnd,'HH:mm')}"></p></div></div>
+      <p class="stock-text" th:if="${bag.bookable}" th:text="${bag.portions == 1 ? '1 pachet disponibil' : bag.portions + ' pachete disponibile'}"></p>
+      <p class="fw-alert error" th:if="${rescueError}" th:text="${rescueError}" role="alert"></p>
+      <div th:unless="${bag.bookable}" class="fw-alert"><strong>Acest pachet nu mai este disponibil.</strong><p>Alege o altă surpriză din lista de pachete.</p><a href="/#discover">Vezi pachetele disponibile →</a></div>
+      <a th:if="${bag.bookable and account == null}" class="fw-button full" th:href="@{/checkout/{id}(id=${bag.id})}">Intră în cont și rezervă ↗</a>
+      <form th:if="${bag.bookable and account != null}" class="booking-form" th:action="@{/reserve}" method="post" th:attr="data-unit-price=${bag.discountedPrice}">
+        <input type="hidden" name="offerId" th:value="${bag.id}">
+        <label>Nume pentru ridicare<input name="customerName" maxlength="120" placeholder="Numele tău" autocomplete="name" required></label>
+        <label>Email<input name="email" type="email" maxlength="254" th:value="${account}" th:readonly="${!canManage}" autocomplete="email" required></label>
+        <label>Număr de pachete<input name="portions" type="number" min="1" th:max="${bag.portions}" value="1" required></label>
+        <div class="booking-total"><span>Total la ridicare</span><strong data-booking-total th:text="${#numbers.formatDecimal(bag.discountedPrice,1,2) + ' lei'}"></strong></div>
+        <button class="fw-button full" type="submit">Rezervă pachetul <span>↗</span></button>
+      </form>
+      <p class="booking-policy">Poți anula din „Rezervările mele” până la încheierea intervalului de ridicare. Nu se efectuează plăți online.</p>
+    </aside>
+  </div>
+</main><footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

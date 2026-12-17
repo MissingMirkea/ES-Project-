@@ -24,6 +24,12 @@ classDiagram
     class FileDataService { writePreferences(); readPreferences() }
     class DatabaseDemoService { snapshot() }
     class RoleAccessService { canManageProducts(); canManageOffers() }
+    class BasketService { calculate(Goal, budget) }
+    class CatalogSocketServer { start(); serve(Socket); requestProducts() }
+    class SecurityConfig { users(); security() }
+    class RescueManagementService { create(CreateRescueOfferRequest) }
+    class BagCategory { BAKERY; GROCERIES; MEALS }
+    class ReservationStatus { RESERVED; COLLECTED; CANCELLED }
 
     Product "1" --> "many" PriceOffer
     Store "1" --> "many" PriceOffer
@@ -39,6 +45,14 @@ classDiagram
     FoodRescueService --> FoodRescueOffer
     FoodRescueService --> Reservation
     RoleAccessService --> AppUser
+    BasketService --> BasketStrategy
+    BasketService --> OfferService
+    BasketService --> BasketSummary
+    CatalogSocketServer --> DatabaseDemoService
+    SecurityConfig --> AppUser
+    FoodRescueOffer --> BagCategory
+    Reservation --> ReservationStatus
+    RescueManagementService --> FoodRescueOffer
 ```
 
 The application has two interface implementations used by the application services and multiple collections: `List`, `Set` and `Map`.

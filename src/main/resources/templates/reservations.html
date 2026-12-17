@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('FoodWise · Rezervările mele')}"></head>
+<body class="fw-app">
+<header th:replace="~{fragments :: header('reservations')}"></header>
+<main class="fw-main orders-page">
+  <div class="orders-heading"><div><p class="fw-eyebrow">FIECARE PACHET CONTEAZĂ</p><h1 th:text="${canManage ? 'Rezervările clienților' : 'Rezervările mele'}">Rezervările mele</h1><p th:text="${canManage ? 'Verifică rezervările și confirmă ridicarea cu codul clientului.' : 'Surprizele tale, de la rezervare până la ultima îmbucătură.'}"></p></div><a class="fw-button" href="/#discover">Mai salvează un pachet ↗</a></div>
+  <div class="impact-strip"><div><strong th:text="${activeCount}">0</strong><span>rezervări active</span></div><div><strong th:text="${collectedCount}">0</strong><span>pachete ridicate</span></div><div><strong th:text="${#numbers.formatDecimal(savings,1,2) + ' lei'}">0 lei</strong><span>economisiți la pachetele ridicate</span></div></div>
+  <p class="fw-alert success" role="status" th:if="${rescueMessage}" th:text="${rescueMessage}"></p>
+  <p class="fw-alert error" role="alert" th:if="${rescueError}" th:text="${rescueError}"></p>
+  <div class="order-list">
+    <article class="order-card" th:each="reservation : ${reservations}">
+      <img class="order-photo" th:src="${reservation.offer.category.image}" th:alt="${reservation.offer.category.label}" loading="lazy">
+      <div class="order-info">
+        <span class="order-status" th:attr="data-status=${reservation.displayStatus}" th:switch="${reservation.displayStatus}"><span th:case="'RESERVED'">De ridicat</span><span th:case="'COLLECTED'">Ridicat</span><span th:case="'CANCELLED'">Anulat</span><span th:case="*">Expirat</span></span>
+        <h2 th:text="${reservation.offer.title}"></h2>
+        <p th:text="${reservation.offer.store.name + ' · ' + reservation.offer.store.city}"></p>
+        <p class="pickup-line" th:text="${'◷ ' + #temporals.format(reservation.offer.pickupStart,'dd.MM.yyyy HH:mm') + '–' + #temporals.format(reservation.offer.pickupEnd,'HH:mm')}"></p>
+        <p><span th:text="${reservation.portions == 1 ? '1 pachet · ' : reservation.portions + ' pachete · '}"></span><strong th:text="${#numbers.formatDecimal(reservation.totalPrice,1,2) + ' lei'}"></strong><span th:if="${reservation.displayStatus == 'RESERVED'}"> la ridicare</span></p>
+        <p class="small-muted" th:if="${canManage}" th:text="${reservation.customerName + ' · ' + reservation.email}"></p>
+      </div>
+      <div class="order-actions">
+        <div class="pickup-code" th:if="${reservation.displayStatus == 'RESERVED'}"><small>COD DE RIDICARE</small><strong th:text="${reservation.pickupCode}"></strong><span>Arată-l personalului magazinului</span></div>
+        <p class="small-muted" th:if="${reservation.displayStatus == 'COLLECTED'}">Mulțumim că ai salvat ceva bun.</p>
+        <form th:if="${canManage and reservation.collectable}" th:action="@{/reservations/{id}/collect(id=${reservation.id})}" method="post" class="collect-form"><label class="sr-only" th:for="${'code-' + reservation.id}">Codul clientului</label><input th:id="${'code-' + reservation.id}" name="code" placeholder="Codul clientului" required maxlength="30"><button class="fw-button small" type="submit">Confirmă ridicarea</button></form>
+        <form th:if="${reservation.cancellable}" th:action="@{/reservations/{id}/cancel(id=${reservation.id})}" method="post" data-confirm="Anulezi rezervarea? Pachetele vor fi disponibile din nou."><button class="cancel-button" type="submit">Anulează rezervarea</button></form>
+      </div>
+    </article>
+  </div>
+  <div class="fw-empty" th:if="${#lists.isEmpty(reservations)}"><span aria-hidden="true">♧</span><h2>Prima ta surpriză te așteaptă.</h2><p>Alege un pachet și găsește aici codul și detaliile ridicării.</p><a href="/#discover" class="fw-button">Descoperă pachetele ↗</a></div>
+</main><footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

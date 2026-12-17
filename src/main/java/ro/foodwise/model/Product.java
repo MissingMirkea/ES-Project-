@@ -6,14 +6,14 @@ import jakarta.validation.constraints.*;
 @Entity
 public class Product {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
-    @NotBlank private String name;
-    @NotBlank private String category;
-    @Positive private double proteinPer100g;
-    @PositiveOrZero @Column(nullable=true) private Double fatPer100g;
-    @PositiveOrZero @Column(nullable=true) private Double carbsPer100g;
+    @NotBlank @Size(max=120) private String name;
+    @NotBlank @Size(max=80) private String category;
+    @DecimalMin("0") @DecimalMax("100") private double proteinPer100g;
+    @DecimalMin("0") @DecimalMax("100") @Column(nullable=true) private Double fatPer100g;
+    @DecimalMin("0") @DecimalMax("100") @Column(nullable=true) private Double carbsPer100g;
     @PositiveOrZero private int caloriesPer100g;
-    @Positive private double recommendedCutGrams;
-    @Positive private double recommendedBulkGrams;
+    @DecimalMin("1") @DecimalMax("100000") private double recommendedCutGrams;
+    @DecimalMin("1") @DecimalMax("100000") private double recommendedBulkGrams;
     protected Product() {}
     public Product(String name,String category,double protein,int calories,double cut,double bulk){this.name=name;this.category=category;proteinPer100g=protein;caloriesPer100g=calories;recommendedCutGrams=cut;recommendedBulkGrams=bulk;}
     public Product(String name,String category,double protein,double fat,double carbs,int calories,double cut,double bulk){this(name,category,protein,calories,cut,bulk);fatPer100g=fat;carbsPer100g=carbs;}

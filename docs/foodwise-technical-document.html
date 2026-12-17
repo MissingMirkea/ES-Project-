@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FoodWise Technical Review</title>
+<style>
+@page{size:A4;margin:18mm 16mm}body{font-family:Arial,Helvetica,sans-serif;color:#202b25;line-height:1.45;font-size:10.5pt}h1{color:#174d3a;font-size:28pt;margin-bottom:4px}h2{color:#176b4b;border-bottom:2px solid #cfe4a5;padding-bottom:4px;margin-top:26px}h3{color:#397458;margin-top:18px}h4{margin-bottom:4px;color:#426552}p{margin:7px 0}li{margin:4px 0}table{width:100%;border-collapse:collapse;margin:10px 0 16px}th{background:#e7f2c7;color:#25452f;text-align:left}td,th{border:1px solid #b8c9bb;padding:6px;vertical-align:top}code{font-family:Consolas,monospace;background:#f1f4ef;padding:1px 3px;border-radius:3px}pre{background:#f4f7f2;border-left:4px solid #8eaf43;padding:10px;white-space:pre-wrap;font-size:8.5pt}blockquote{border-left:4px solid #8eaf43;margin:10px 0;padding:4px 12px;background:#f6faed}.cover{padding:55px 0 20px;border-bottom:5px solid #8eaf43}.subtitle{font-size:15pt;color:#557564}.meta{color:#66766c}.badge{display:inline-block;background:#e7f2c7;padding:5px 9px;border-radius:14px;margin:3px;font-weight:bold}.pagebreak{page-break-before:always}.small{font-size:9pt;color:#5c6b62}.check{color:#2e7d4d;font-weight:bold}.warn{color:#955b16;font-weight:bold}.footer{margin-top:30px;border-top:1px solid #cbd8cc;padding-top:8px;color:#64746b;font-size:8.5pt}</style>
+</head>
+<body>
+<section class="cover">
+<h1>FoodWise</h1>
+<div class="subtitle">Technical Review</div>
+<p class="meta">A Java 21 Spring Boot application for price comparison, weekly basket planning and food rescue reservations.</p>
+<p><span class="badge">Java 21</span><span class="badge">Spring Boot 3.5.7</span><span class="badge">H2 + JPA</span><span class="badge">REST API</span><span class="badge">Thymeleaf UI</span></p>
+<p class="small">This document summarizes the implementation available in the repository and the technical requirements it satisfies.</p>
+</section>
+
+<h2>1. Project overview</h2>
+<p>FoodWise helps people buy food at a lower price and reduce food waste. It brings three related workflows into one application:</p>
+<ol><li><b>Sales hunting:</b> search products and filter offers by supermarket.</li><li><b>Weekly basket:</b> choose a goal (CUT or BULK) and a budget; the application builds a suitable basket using the best available offers.</li><li><b>Food rescue:</b> stores publish discounted packages and customers reserve portions before the pickup deadline.</li></ol>
+<p>The current supermarket prices and food-rescue offers are seeded demonstration data. The model and service boundaries are ready for a permitted external API integration, but the application does not claim that the demo prices are live retailer prices.</p>
+
+<h2>2. Technology stack and tools</h2>
+<table><tr><th>Area</th><th>Technology</th><th>Purpose</th></tr>
+<tr><td>Language</td><td>Java 21</td><td>Application source code, domain model, services and tests.</td></tr>
+<tr><td>Web framework</td><td>Spring Boot 3.5.7, Spring MVC</td><td>Application startup, dependency injection and HTTP controllers.</td></tr>
+<tr><td>Web interface</td><td>Thymeleaf, HTML, CSS</td><td>Responsive browser UI for search, rescue reservations and weekly baskets.</td></tr>
+<tr><td>Persistence</td><td>Spring Data JPA, Hibernate, H2</td><td>Entity mapping and persistent local database.</td></tr>
+<tr><td>Direct SQL</td><td>Spring JDBC / JdbcTemplate</td><td>Explicit JDBC demonstration in <code>DatabaseDemoService</code>.</td></tr>
+<tr><td>Build</td><td>Maven</td><td>Dependency management, compilation, tests and application execution.</td></tr>
+<tr><td>Validation</td><td>Jakarta Bean Validation</td><td>Validation of names, email addresses, prices, budgets and portions.</td></tr>
+<tr><td>Diagram</td><td>PlantUML</td><td>Class, interface and relationship diagrams.</td></tr>
+</table>
+
+<h2>3. Architecture</h2>
+<p>FoodWise follows a layered Spring architecture:</p>
+<ul><li><b>Presentation layer:</b> Thymeleaf page and REST controllers receive user requests.</li><li><b>Service layer:</b> business rules are kept in basket, offer, rescue, file, database and concurrency services.</li><li><b>Domain layer:</b> FoodWise-specific classes such as <code>Product</code>, <code>Store</code>, <code>PriceOffer</code>, <code>FoodRescueOffer</code> and <code>Reservation</code>.</li><li><b>Persistence layer:</b> Spring Data repositories persist domain entities in H2.</li></ul>
+<p>The main request flow is:</p>
+<pre>Browser / REST client
+        |
+        v
+Controller -> Service -> Repository -> H2 database
+        |
+        +-> FileDataService -> data/preferences.json
+        +-> JdbcTemplate -> direct SQL demonstration</pre>
+<p>The source diagram is <code>docs/foodwise-architecture.puml</code>. It can be opened with the PlantUML VS Code extension and exported as PNG or SVG.</p>
+<figure><img src="foodwise-architecture.png" alt="FoodWise class and component diagram" style="width:100%;border:1px solid #b8c9bb;padding:8px;background:#fff"><figcaption class="small">Figure 1. FoodWise classes, interfaces, services, controllers and persistence relationships.</figcaption></figure>
+
+<h2>4. Classes, interfaces and collections</h2>
+<table><tr><th>Element</th><th>Role in FoodWise</th></tr>
+<tr><td><code>Product</code></td><td>Food item with nutritional values and basket quantities.</td></tr>
+<tr><td><code>Store</code></td><td>Supermarket or food provider, for example Lidl, Auchan or Profi.</td></tr>
+<tr><td><code>PriceOffer</code></td><td>Product price associated with a store.</td></tr>
+<tr><td><code>FoodRescueOffer</code></td><td>Discounted package available for pickup.</td></tr>
+<tr><td><code>Reservation</code></td><td>Customer reservation persisted in the database.</td></tr>
+<tr><td><code>BasketStrategy</code></td><td>Interface for basket calculation strategies.</td></tr>
+<tr><td><code>PriceComparisonService</code></td><td>Interface for selecting the best product offer.</td></tr>
+</table>
+<p>At least three collection types are used: <code>List</code> for products and offers, <code>Set</code> for supermarket filters, and <code>Map</code> for saved preferences and API responses.</p>
+
+<h2>5. Files and persistence</h2>
+<p>The application stores user basket preferences in <code>data/preferences.json</code>. <code>FileDataService.writePreferences()</code> writes the selected goal and budget. <code>FileDataService.readPreferences()</code> reads them back when the homepage is opened.</p>
+<p>The database is a persistent H2 file database at <code>data/foodwise.mv.db</code>. JPA creates or updates the schema using <code>spring.jpa.hibernate.ddl-auto=update</code>. Reservations entered in the Food Rescue form are persisted and shown again in the homepage reservation table.</p>
+
+<h2>6. Configuration and different startup modes</h2>
+<p>The main configuration is in <code>src/main/resources/application.properties</code>:</p>
+<pre>spring.datasource.url=jdbc:h2:file:./data/foodwise;AUTO_SERVER=TRUE
+spring.datasource.driver-class-name=org.h2.Driver
+spring.jpa.hibernate.ddl-auto=update
+spring.h2.console.enabled=true
+server.port=8080</pre>
+<p>The default port is 8080. A different port can be selected using program arguments:</p>
+<pre>mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=18080"</pre>
+<p>This demonstrates both configuration-file startup and argument-based startup.</p>
+
+<h2>7. Exceptions</h2>
+<h3>Standard exceptions</h3>
+<ul><li><code>FileNotFoundException</code> is handled when preferences do not exist yet.</li><li><code>IOException</code> is handled during JSON file reading and writing.</li><li><code>NumberFormatException</code> is handled when a stored budget cannot be converted to a number.</li><li><code>IllegalArgumentException</code> is used for invalid budgets, prices and portion counts.</li><li><code>IOException</code> is also handled for the local socket demonstration.</li></ul>
+<h3>Custom exceptions</h3>
+<ul><li><code>InvalidBasketException</code> represents an invalid weekly-basket request.</li><li><code>OfferNotFoundException</code> represents a missing or unavailable Food Rescue offer.</li></ul>
+<p>REST errors are returned as JSON through the application exception handler, following the expected HTTP error structure.</p>
+
+<h2>8. Input validation</h2>
+<p>Input is validated before business logic and persistence. Examples include:</p>
+<ul><li><code>@NotBlank</code> for customer names and required text fields;</li><li><code>@Email</code> for customer email addresses;</li><li><code>@Positive</code> for budgets, prices and portions;</li><li>manual checks for available portions, basket budget and valid product data;</li><li>HTML constraints such as <code>required</code>, <code>min</code> and <code>step</code>.</li></ul>
+
+<h2>9. Database and JDBC demonstration</h2>
+<p>To inspect the H2 database, open <code>http://localhost:18080/h2-console</code> while the application is running. Select <b>Generic H2 (Embedded)</b>, use driver <code>org.h2.Driver</code>, the application JDBC URL and the credentials accepted by the existing database.</p>
+<p>Useful SQL for the presentation:</p>
+<pre>SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'PUBLIC';
+SELECT * FROM RESERVATIONS ORDER BY CREATED_AT DESC;
+SELECT * FROM PRODUCTS;</pre>
+<p>The endpoint <code>GET /api/database/demo</code> calls <code>DatabaseDemoService</code>, which uses <code>JdbcTemplate</code> to execute direct SQL and return database information.</p>
+
+<h2>10. REST CRUD and roles</h2>
+<p>For the final rubric choice, the project claims the REST option. <code>ProductController</code> exposes create, read, update and delete operations over products:</p>
+<table><tr><th>HTTP method</th><th>Endpoint</th><th>Purpose</th></tr>
+<tr><td>GET</td><td><code>/api/products</code></td><td>Read products.</td></tr>
+<tr><td>POST</td><td><code>/api/products?role=ADMIN</code></td><td>Create a product.</td></tr>
+<tr><td>PUT</td><td><code>/api/products/{id}?role=ADMIN</code></td><td>Update a product.</td></tr>
+<tr><td>DELETE</td><td><code>/api/products/{id}?role=ADMIN</code></td><td>Delete a product.</td></tr>
+</table>
+<p>The roles are <code>ADMIN</code>, <code>CLIENT</code> and <code>SHOP_MANAGER</code>. <code>RoleAccessService</code> applies different permissions: an administrator manages products, a shop manager manages offers, and a client reads offers and reserves packages.</p>
+
+<h2>11. Threads and sockets</h2>
+<p><code>ConcurrencyDemoController</code> exposes <code>GET /api/demo/threads-sockets?message=Salut</code>. The request calls <code>ThreadAndSocketDemoService</code>, which:</p>
+<ol><li>submits work to an <code>ExecutorService</code> thread;</li><li>opens a local <code>ServerSocket</code>;</li><li>connects a client through a <code>Socket</code>;</li><li>transfers the message and returns the response.</li></ol>
+<p>This provides a concrete demonstration for both optional concurrency and socket requirements.</p>
+
+<h2>12. Tests</h2>
+<p>Tests are executed with:</p>
+<pre>mvn test</pre>
+<p>The test suite covers domain constructors, weekly basket behaviour and the thread/socket service. The verified result is:</p>
+<pre>Tests run: 8, Failures: 0, Errors: 0
+BUILD SUCCESS</pre>
+
+<h2>13. Limitations and future development</h2>
+<p>The current prices are seeded demo data rather than claims of live retailer prices. A future version can add a connector layer for permitted APIs such as a retailer catalog API or a public price-monitoring source, with caching, rate limiting, terms-of-use compliance and product matching by EAN.</p>
+<p>The application is suitable for a local technical demonstration: H2 is simple to inspect, while the Spring Data interfaces allow PostgreSQL to be used in production.</p>
+
+<div class="footer">FoodWise technical review · Java 21 · Spring Boot</div>
+</body></html>
